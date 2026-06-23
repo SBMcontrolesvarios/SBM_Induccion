@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Inducción SBM — Capacitación</title>
+<style>
+  /* ============================================================
+     SBM Inducción — estilos
+     Mobile-first. Tipografía grande, alto contraste,
+     pensado para lectura en celular y personal de limpieza.
+     ============================================================ */
+  :root{
+    --naranja:#E0531F;       /* SBM */
+    --naranja-osc:#B83F12;
+    --tinta:#2A2A2E;
+    --gris:#6B6B72;
+    --linea:#E4E2DD;
+    --papel:#FBFAF7;
+    --tarjeta:#FFFFFF;
+    --ok:#1F8A4C;
+    --ok-suave:#E8F5EC;
+    --alerta:#C0392B;
+    --alerta-suave:#FBEAE8;
+    --sombra:0 1px 3px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05);
+    --radio:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--papel);color:var(--tinta);
+    font-size:18px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+
+  /* Barra superior */
+  .top{position:sticky;top:0;z-index:50;background:var(--tarjeta);
+    border-bottom:1px solid var(--linea);padding:12px 16px;
+    display:flex;align-items:center;gap:10px}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.5px}
+  .logo svg{width:30px;height:30px}
+  .logo .sbm{color:var(--gris);font-size:24px}
+  .crono{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;
+    background:var(--papel);border:1px solid var(--linea);border-radius:999px;
+    padding:6px 12px;font-size:15px;display:none;align-items:center;gap:6px}
+  .crono.activo{display:flex}
+  .crono.bajo{color:#fff;background:var(--alerta);border-color:var(--alerta)}
+
+  /* Barra de progreso global */
+  .progreso-wrap{height:5px;background:var(--linea)}
+  .progreso{height:100%;width:0;background:var(--naranja);transition:width .4s ease}
+
+  main{flex:1;padding:20px 16px 40px}
+
+  /* Tipografía */
+  h1{font-size:27px;line-height:1.2;font-weight:800;margin:0 0 8px}
+  h2{font-size:21px;line-height:1.25;font-weight:800;margin:24px 0 10px}
+  h3{font-size:17px;font-weight:800;margin:18px 0 6px}
+  p{margin:0 0 12px}
+  .lead{font-size:19px;color:var(--gris)}
+  .eyebrow{font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;
+    color:var(--naranja);margin-bottom:10px}
+
+  .tarjeta{background:var(--tarjeta);border:1px solid var(--linea);
+    border-radius:var(--radio);padding:20px;box-shadow:var(--sombra);margin-bottom:16px}
+
+  /* Botones */
+  .btn{appearance:none;border:none;cursor:pointer;font-family:inherit;
+    font-size:18px;font-weight:700;border-radius:14px;padding:16px 20px;width:100%;
+    display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .05s,opacity .2s}
+  .btn:active{transform:scale(.985)}
+  .btn-primario{background:var(--naranja);color:#fff}
+  .btn-primario:disabled{background:#D9D6D0;color:#9a978f;cursor:not-allowed}
+  .btn-fantasma{background:transparent;color:var(--tinta);border:2px solid var(--linea)}
+  .btn-chico{width:auto;padding:11px 16px;font-size:15px;border-radius:999px}
+  .btn-fila{display:flex;gap:10px}
+  .btn-fila .btn{width:auto;flex:1}
+
+  /* Inputs */
+  label{display:block;font-weight:700;margin:14px 0 6px;font-size:16px}
+  input[type=text]{width:100%;font-size:18px;font-family:inherit;padding:14px;
+    border:2px solid var(--linea);border-radius:12px;background:#fff}
+  input:focus{outline:none;border-color:var(--naranja)}
+  .hint{font-size:14px;color:var(--gris);margin-top:4px}
+
+  /* Check de consentimiento */
+  .check{display:flex;gap:12px;align-items:flex-start;background:var(--papel);
+    border:1px solid var(--linea);border-radius:12px;padding:14px;margin-top:14px}
+  .check input{width:24px;height:24px;margin-top:2px;flex-shrink:0;accent-color:var(--naranja)}
+  .check label{margin:0;font-weight:500;font-size:15px}
+
+  /* TTS botón */
+  .tts{display:inline-flex;align-items:center;gap:6px;background:var(--ok-suave);
+    color:var(--ok);border:none;border-radius:999px;padding:8px 14px;font-weight:700;
+    font-size:14px;cursor:pointer;margin-bottom:14px}
+  .tts svg{width:18px;height:18px}
+
+  /* Lista módulos */
+  .rail{display:flex;flex-direction:column;gap:10px;margin:18px 0}
+  .mod-item{display:flex;align-items:center;gap:14px;background:var(--tarjeta);
+    border:1px solid var(--linea);border-radius:14px;padding:14px 16px}
+  .mod-item.bloq{opacity:.55}
+  .mod-num{width:38px;height:38px;border-radius:10px;flex-shrink:0;display:flex;
+    align-items:center;justify-content:center;font-weight:800;background:var(--papel);border:1px solid var(--linea)}
+  .mod-item.done .mod-num{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .mod-item.actual .mod-num{background:var(--naranja);color:#fff;border-color:var(--naranja)}
+  .mod-tit{font-weight:700;font-size:16px;line-height:1.25}
+  .mod-sub{font-size:13px;color:var(--gris)}
+  .mod-estado{margin-left:auto;font-size:13px;font-weight:700;color:var(--gris)}
+
+  /* Cápsula presencia (firma visual) */
+  .presencia{position:fixed;bottom:16px;right:16px;z-index:60;display:none;
+    align-items:center;gap:8px;background:rgba(42,42,46,.92);color:#fff;
+    border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;
+    box-shadow:var(--sombra);backdrop-filter:blur(6px)}
+  .presencia.on{display:flex}
+  .pulso{width:9px;height:9px;border-radius:50%;background:#46d17a}
+  .pulso.cap{background:#ffd23f;animation:none}
+  @keyframes lat{0%,100%{opacity:1}50%{opacity:.35}}
+  .pulso{animation:lat 2s infinite}
+  video#cam{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;top:-10px;left:-10px}
+
+  /* Contenido de módulo */
+  .contenido h3{color:var(--naranja-osc)}
+  .contenido ul{margin:0 0 14px;padding-left:22px}
+  .contenido li{margin-bottom:8px}
+  .nota{background:var(--ok-suave);border-left:4px solid var(--ok);
+    border-radius:0 12px 12px 0;padding:12px 14px;margin:14px 0;font-size:16px}
+  .nota.warn{background:var(--alerta-suave);border-color:var(--alerta)}
+  .pendiente{background:#FFF7E8;border:1px dashed #E0A03F;border-radius:12px;
+    padding:18px;text-align:center;color:#9a6b15}
+
+  /* Micro-pregunta / examen */
+  .opcion{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--linea);
+    border-radius:12px;padding:15px 16px;margin-bottom:10px;font-size:16px;font-family:inherit;
+    cursor:pointer;font-weight:600;transition:border-color .15s,background .15s}
+  .opcion:hover{border-color:var(--gris)}
+  .opcion.sel{border-color:var(--naranja);background:#FFF3EE}
+  .opcion.bien{border-color:var(--ok);background:var(--ok-suave)}
+  .opcion.mal{border-color:var(--alerta);background:var(--alerta-suave)}
+  .opcion[disabled]{cursor:default}
+  .preg-num{font-size:13px;font-weight:800;letter-spacing:1px;color:var(--gris);text-transform:uppercase}
+
+  /* Chat IA */
+  .chat{display:flex;flex-direction:column;gap:10px;margin-top:8px;max-height:300px;overflow-y:auto;padding:4px}
+  .burbuja{max-width:85%;padding:11px 14px;border-radius:14px;font-size:15px;line-height:1.5}
+  .b-user{align-self:flex-end;background:var(--naranja);color:#fff;border-bottom-right-radius:4px}
+  .b-ia{align-self:flex-start;background:var(--papel);border:1px solid var(--linea);border-bottom-left-radius:4px}
+  .chat-input{display:flex;gap:8px;margin-top:10px}
+  .chat-input input{flex:1}
+  .chat-input .btn{width:auto;padding:14px 18px;flex-shrink:0}
+
+  /* Resultado */
+  .nota-grande{font-size:64px;font-weight:800;line-height:1;text-align:center;margin:10px 0}
+  .nota-grande.ap{color:var(--ok)}
+  .nota-grande.rep{color:var(--alerta)}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;
+    padding:7px 14px;border-radius:999px}
+  .badge.ap{background:var(--ok-suave);color:var(--ok)}
+  .badge.rep{background:var(--alerta-suave);color:var(--alerta)}
+
+  .center{text-align:center}
+  .mut{color:var(--gris);font-size:14px}
+  .demo-flag{position:fixed;top:0;left:0;background:#222;color:#ffd23f;font-size:11px;
+    font-weight:700;padding:3px 8px;border-bottom-right-radius:8px;z-index:99;letter-spacing:.5px}
+  .oculto{display:none!important}
+</style>
+</head>
+<body>
+<div class="demo-flag" id="demoFlag">MODO DEMO · sin conexión</div>
+
+<div class="app">
+  <header class="top">
+    <span class="logo">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 L36 32 H4 Z" fill="#E0531F"/><path d="M20 14 L28 28 H12 Z" fill="#fff"/></svg>
+      <span class="sbm">sbm</span>
+    </span>
+    <span class="crono" id="crono">⏱ <span id="cronoTxt">60:00</span></span>
+  </header>
+  <div class="progreso-wrap"><div class="progreso" id="progreso"></div></div>
+
+  <main id="vista"><!-- las pantallas se inyectan aquí --></main>
+</div>
+
+<!-- Cápsula de presencia (anti-trampa visible) -->
+<div class="presencia" id="presencia"><span class="pulso" id="pulso"></span><span id="presTxt">Verificando presencia</span></div>
+<video id="cam" autoplay muted playsinline></video>
+
+<script>
+/* ============================================================
+   CONFIG  —  Recursos Humanos pega aquí las cuentas NUEVAS de SBM.
+   Mientras estén vacías, la app corre en MODO DEMO (sin guardar).
+   ============================================================ */
+const CONFIG = {
+  // Supabase (proyecto de SBM)
+  SUPABASE_URL:  "https://ihxsucijavtmpuaepvuo.supabase.co",
+  SUPABASE_KEY:  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImloeHN1Y2lqYXZ0bXB1YWVwdnVvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMzYzOTIsImV4cCI6MjA5NzgxMjM5Mn0.jmpJnZ32zerkXXNs43WaXeg_8feZT3bdj70odBuCdI4",  // anon public
+
+  // Cloudflare Worker que hace de proxy al modelo de IA (oculta la API key)
+  WORKER_URL:    "",   // ej: https://induccion-ia.tucuenta.workers.dev
+
+  // A quién se le notifica el resultado
+  RH_EMAIL:      "reclutamiento@sbm.cr",
+
+  // Reglas
+  MIN_APROBADO:  80,        // % mínimo para aprobar
+  INTENTOS_MAX:  1,         // intentos del examen final
+  MINUTOS_TOTAL: 60,        // tiempo máximo total
+  PREGUNTAS_EXAMEN: 8,      // cuántas preguntas (aleatorias) salen del banco
+
+  // Anti-trampa por cámara: prueba de que fue ESA persona.
+  // Si RH decide no usar cámara, poner en false.
+  USAR_CAMARA:   true,
+  FOTOS_MIN:     3          // mínimo de fotos aleatorias durante la sesión
+};
+const SUPA_OK = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY);
+const WORKER_OK = !!CONFIG.WORKER_URL;
+const DEMO = !SUPA_OK; // sin Supabase no guarda nada
+(function(){
+  const f=document.getElementById('demoFlag');
+  if(SUPA_OK && WORKER_OK){ f.style.display='none'; return; }
+  f.style.display='block';
+  f.textContent = !SUPA_OK ? 'MODO DEMO · sin guardar'
+    : 'GUARDA EN SUPABASE · IA y correo en demo';
+})();
+
+/* ============================================================
+   CONTENIDO  —  base de conocimiento (Manual del Funcionario real).
+   Esto se muestra como módulos Y se le inyecta a la IA para que
+   responda SOLO con base en el manual (no inventa).
+   EHS y Manufactura quedan como módulos pendientes.
+   ============================================================ */
+const MODULOS = [
+  {
+    id:"bienvenida", titulo:"Bienvenida a SBM", sub:"Quiénes somos", min:25,
+    html:`
+      <p class="lead">SBM es líder en mantenimiento y limpieza. En Costa Rica trabajamos desde el año 2000 y damos servicio en las siete provincias.</p>
+      <h3>Nuestras 5 métricas</h3>
+      <ul>
+        <li>Fomentamos la <b>seguridad ocupacional</b>.</li>
+        <li>Damos <b>satisfacción al cliente</b>.</li>
+        <li>Damos <b>satisfacción al funcionario</b>.</li>
+        <li>Administramos el presupuesto.</li>
+        <li>Estamos comprometidos con el crecimiento.</li>
+      </ul>
+      <h3>Lo que esperamos de usted</h3>
+      <ul>
+        <li>Hacer su trabajo de forma <b>segura y a tiempo</b>.</li>
+        <li>Tratar a compañeros y clientes con <b>respeto</b>.</li>
+        <li>Ser honesto y cuidar el equipo.</li>
+      </ul>
+      <div class="nota">Si tiene una queja, use la <b>Política de Puertas Abiertas</b>: hable primero con su Lead, luego Supervisor, Coordinador, Manager del Site, Recursos Humanos y por último Gerente General. Nadie será discriminado por poner una queja.</div>`,
+    micro:{
+      q:"¿Con quién debe hablar PRIMERO si tiene una queja?",
+      op:["Con su Lead","Directo con el Gerente General","Con un compañero"], correcta:0
+    }
+  },
+  {
+    id:"conducta", titulo:"Normas de conducta", sub:"Lo que se permite y lo que no", min:35,
+    html:`
+      <h3>Compórtese bien</h3>
+      <ul>
+        <li>Trate al cliente con cortesía y respeto.</li>
+        <li>Llegue siempre <b>puntual</b>.</li>
+        <li><b>Prohibido el celular</b> en horas de trabajo, salvo autorización de SBM.</li>
+        <li>No use las herramientas tecnológicas del cliente sin permiso.</li>
+      </ul>
+      <h3>Conducta intolerable (CERO tolerancia → despido)</h3>
+      <ul>
+        <li>Trabajar bajo efectos de <b>alcohol o drogas</b>.</li>
+        <li>Robo de bienes de la empresa, clientes o compañeros.</li>
+        <li>Portar armas o explosivos sin autorización.</li>
+        <li>Violencia, amenazas o intimidación.</li>
+        <li>Revelar información <b>confidencial</b> del cliente o de SBM.</li>
+        <li>Dormir, holgazanear o trabajar de forma negligente.</li>
+        <li>No usar el equipo de seguridad requerido.</li>
+      </ul>
+      <div class="nota warn">El acoso sexual es CERO tolerancia (Leyes 7476 y 8805). Si es víctima, repórtelo de inmediato a su supervisor o a Recursos Humanos. SBM no toma represalias por denunciar.</div>
+      <h3>Drogas y alcohol</h3>
+      <ul>
+        <li>Prohibido trabajar bajo su influencia.</li>
+        <li>SBM puede hacer <b>pruebas de control de drogas</b> al azar.</li>
+        <li>Si toma un medicamento que lo indispone, avise a su supervisor antes.</li>
+      </ul>`,
+    micro:{
+      q:"En horas de trabajo, el celular...",
+      op:["Se puede usar libremente","Está prohibido salvo autorización de SBM","Solo en el almuerzo"], correcta:1
+    }
+  },
+  {
+    id:"horario", titulo:"Horario, ausencias y salario", sub:"Sus derechos y deberes", min:35,
+    html:`
+      <h3>Horario</h3>
+      <ul>
+        <li>Turno diurno: <b>48 horas</b> semanales. Turno nocturno: <b>36 horas</b>.</li>
+        <li>Las horas extra se pagan solo si su supervisor las aprobó <b>por escrito</b>.</li>
+        <li>El almuerzo es obligatorio y <b>no se negocia</b> para reponer horas.</li>
+      </ul>
+      <h3>Ausencias</h3>
+      <ul>
+        <li>Avise <b>de inmediato</b> a su supervisor.</li>
+        <li>Incapacidades: solo valen las de la <b>CCSS</b>, no de médico privado. Debe entregar el documento.</li>
+        <li>Tardías: si suman más de 10 min en la semana, se rebaja media hora por cada 10 min.</li>
+        <li>Ausencia injustificada: no se paga.</li>
+      </ul>
+      <h3>Salario</h3>
+      <ul>
+        <li>Pago <b>quincenal</b> por depósito bancario.</li>
+        <li>Si recibe dinero de más, avise y <b>no lo gaste</b>: los errores se detectan días después.</li>
+      </ul>
+      <h3>Vacaciones y permisos</h3>
+      <ul>
+        <li><b>14 días</b> al año, después de cumplir un año.</li>
+        <li>Matrimonio: 3 días. Muerte de familiar cercano: 3 días (con acta).</li>
+      </ul>`,
+    micro:{
+      q:"¿Qué incapacidades reconoce SBM?",
+      op:["Las de cualquier médico","Solo las de la CCSS","Ninguna"], correcta:1
+    }
+  },
+  {
+    id:"uniforme", titulo:"Uniforme y equipo", sub:"Cuidado de lo que se le da", min:25,
+    html:`
+      <h3>Uniforme</h3>
+      <ul>
+        <li>Es <b>propiedad de SBM</b>. No se puede modificar ni cortar (si lo hace, se le cobra).</li>
+        <li>Si deja de trabajar, debe <b>devolverlo</b> para recibir su liquidación.</li>
+        <li>Si está roto o manchado, avise a su supervisor para cambio.</li>
+      </ul>
+      <h3>Equipo y herramientas</h3>
+      <ul>
+        <li>SBM le da el equipo y la protección personal. <b>Prohibido usar equipo propio.</b></li>
+        <li>No use ninguna máquina si <b>no fue entrenado</b> para ella.</li>
+        <li>Si una máquina está dañada o insegura: <b>repórtela</b>, no la repare usted.</li>
+        <li>Cuide el equipo: no lo raye, no lo patee, desconéctelo bien.</li>
+      </ul>`,
+    micro:{
+      q:"Encuentra una máquina que parece insegura. ¿Qué hace?",
+      op:["La reparo yo mismo","La reporto a mi supervisor y no la uso","La uso con cuidado"], correcta:1
+    }
+  },
+  {
+    id:"seguridad", titulo:"Seguridad ocupacional", sub:"Lo más importante", min:40,
+    html:`
+      <div class="nota warn">La seguridad es una <b>condición del empleo</b>. No cumplir las reglas lleva a acción disciplinaria, incluido el despido.</div>
+      <h3>Reglas clave</h3>
+      <ul>
+        <li>Reporte <b>toda</b> lesión a su supervisor, por leve que sea.</li>
+        <li>Use siempre el <b>equipo de protección personal</b> de cada tarea.</li>
+        <li>Solo químicos <b>autorizados</b>. Prohibido mezclar químicos. Prohibido usar gasolina o cloro para limpiar.</li>
+        <li><b>Camine, no corra</b>, ni siquiera en emergencia (apure el paso).</li>
+        <li>Calzado cerrado y antideslizante. Prohibidos tacones y zapatos abiertos.</li>
+        <li>No coma ni guarde comida donde hay químicos.</li>
+        <li>Nada de bromas o juegos que distraigan durante la jornada.</li>
+      </ul>
+      <h3>Seguridad del área</h3>
+      <ul>
+        <li>Mantenga puertas con llave; <b>no deje entrar</b> a personas no autorizadas.</li>
+        <li>Las <b>llaves</b> y gafetes son su responsabilidad: no los preste, no los duplique. Pérdida = reportar de inmediato.</li>
+        <li>Revise puertas y ventanas antes de salir de un área.</li>
+      </ul>`,
+    micro:{
+      q:"¿Qué hace con una lesión leve en el trabajo?",
+      op:["Nada, es leve","La reporto igual a mi supervisor","Espero a ver si empeora"], correcta:1
+    }
+  },
+  {
+    id:"ehs", titulo:"EHS", sub:"Pendiente de contenido", min:5, pendiente:true,
+    html:`<div class="pendiente"><b>Módulo en preparación</b><br>Aquí va el contenido de EHS. Cuando RH facilite el PowerPoint, se carga este módulo igual que los anteriores.</div>`
+  },
+  {
+    id:"manufactura", titulo:"Prácticas de manufactura", sub:"Pendiente de contenido", min:5, pendiente:true,
+    html:`<div class="pendiente"><b>Módulo en preparación</b><br>Aquí va el contenido de buenas prácticas de manufactura, pendiente del material del cliente.</div>`
+  }
+];
+
+/* Banco de examen — todas salen del Manual real */
+const BANCO = [
+  {q:"Si tiene una queja, ¿cuál es el primer paso de Puertas Abiertas?",
+   op:["Hablar con el Gerente General","Hablar con su Lead","Renunciar"], c:1},
+  {q:"El uso del celular en horas laborales está...",
+   op:["Permitido","Prohibido salvo autorización de SBM","Permitido en el pasillo"], c:1},
+  {q:"¿Qué incapacidades reconoce SBM para pago y justificación?",
+   op:["Solo las de la CCSS","Las de cualquier médico","Las de médico privado"], c:0},
+  {q:"El uniforme de SBM...",
+   op:["Es suyo y puede modificarlo","Es propiedad de SBM y debe devolverlo al salir","Se puede vender"], c:1},
+  {q:"¿Puede usar una máquina sin haber sido entrenado?",
+   op:["Sí, si tengo cuidado","No, nunca","Solo los lunes"], c:1},
+  {q:"Sobre los químicos en la limpieza:",
+   op:["Puedo mezclarlos","Solo uso los autorizados y no los mezclo","Puedo usar gasolina"], c:1},
+  {q:"En una emergencia dentro del edificio usted debe...",
+   op:["Correr rápido","Caminar / apurar el paso, sin correr","Quedarse quieto"], c:1},
+  {q:"Una lesión leve en el trabajo...",
+   op:["No se reporta","Se reporta igual al supervisor","Se reporta solo si sangra"], c:1},
+  {q:"Trabajar bajo efectos de alcohol o drogas es...",
+   op:["Permitido fuera de cámara","Falta de cero tolerancia (despido)","Permitido con permiso"], c:1},
+  {q:"Las llaves y gafetes que le entregan...",
+   op:["Se pueden prestar","Son su responsabilidad: no prestar ni duplicar","Se pueden marcar con el edificio"], c:1},
+  {q:"El turno diurno completo es de...",
+   op:["40 horas semanales","48 horas semanales","36 horas semanales"], c:1},
+  {q:"Si recibe más dinero del esperado en su pago, usted...",
+   op:["Lo gasta rápido","Avisa y no lo gasta","No dice nada"], c:1}
+];
+
+/* Texto que se le inyecta a la IA para que NO invente */
+const CONTEXTO_IA = MODULOS.filter(m=>!m.pendiente)
+  .map(m=>`### ${m.titulo}\n${m.html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()}`)
+  .join('\n\n');
+
+/* ============================================================
+   ESTADO
+   ============================================================ */
+const S = {
+  nombre:"", cedula:"", consiente:false, consienteCam:false,
+  modIdx:0, modDone:[], modStart:0,
+  eventos:[], fotos:[], cambios:0, intentos:0,
+  inicio:0, cronoInt:null, camStream:null, fotoTimer:null,
+  examen:[], examResp:[]
+};
+const $ = s=>document.querySelector(s);
+const vista = $('#vista');
+
+function log(tipo,detalle){
+  S.eventos.push({tipo,detalle:detalle||"",t:new Date().toISOString()});
+}
+function setProgreso(p){ $('#progreso').style.width = Math.min(100,p)+'%'; }
+
+/* ============================================================
+   TTS — leer en voz alta (audiencia con lectura limitada)
+   ============================================================ */
+function leer(texto){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang='es-ES'; u.rate=.95;
+  speechSynthesis.speak(u);
+}
+function botonTTS(getTexto){
+  return `<button class="tts" onclick='leer(${JSON.stringify(getTexto)})'>
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+    Escuchar</button>`;
+}
+
+/* ============================================================
+   PANTALLA 1 — Registro + consentimiento
+   ============================================================ */
+function pantallaRegistro(){
+  setProgreso(0);
+  vista.innerHTML = `
+    <div class="eyebrow">Inducción de personal</div>
+    <h1>Capacitación SBM</h1>
+    <p class="lead">Antes de empezar a trabajar con nosotros, complete esta capacitación. Dura máximo <b>60 minutos</b> y termina con un examen.</p>
+    <div class="tarjeta">
+      <label for="nom">Nombre completo</label>
+      <input id="nom" type="text" placeholder="Como aparece en su cédula" autocomplete="name">
+      <label for="ced">Número de cédula</label>
+      <input id="ced" type="text" inputmode="numeric" placeholder="0-0000-0000">
+
+      <div class="check">
+        <input type="checkbox" id="cons">
+        <label for="cons">Confirmo que <b>yo mismo</b> voy a realizar esta capacitación y que la información que doy es verdadera.</label>
+      </div>
+
+      <div class="check" id="boxCam" ${CONFIG.USAR_CAMARA?'':'style="display:none"'}>
+        <input type="checkbox" id="consCam">
+        <label for="consCam">Autorizo que se tomen <b>fotos con la cámara</b> durante la capacitación para verificar mi presencia. Las usa Recursos Humanos solo para este fin.</label>
+      </div>
+    </div>
+    <button class="btn btn-primario" id="empezar" disabled>Empezar capacitación</button>
+    <p class="mut center" style="margin-top:14px">Basado en el Manual del Funcionario de SBM.</p>
+  `;
+  const nom=$('#nom'), ced=$('#ced'), cons=$('#cons'), consCam=$('#consCam'), btn=$('#empezar');
+  function val(){
+    const ok = nom.value.trim().length>4 && ced.value.trim().length>=8 && cons.checked
+      && (!CONFIG.USAR_CAMARA || consCam.checked);
+    btn.disabled = !ok;
+  }
+  [nom,ced].forEach(e=>e.addEventListener('input',val));
+  [cons,consCam].forEach(e=>e&&e.addEventListener('change',val));
+  btn.onclick = async ()=>{
+    S.nombre=nom.value.trim(); S.cedula=ced.value.trim();
+    S.consiente=true; S.consienteCam=CONFIG.USAR_CAMARA && consCam.checked;
+    S.inicio=Date.now(); log('inicio_sesion');
+    iniciarCrono(); iniciarAntiTrampa();
+    if(S.consienteCam) await iniciarCamara();
+    pantallaRail();
+  };
+}
+
+/* ============================================================
+   CRONÓMETRO global 60 min
+   ============================================================ */
+function iniciarCrono(){
+  const cr=$('#crono'); cr.classList.add('activo');
+  const total = CONFIG.MINUTOS_TOTAL*60;
+  S.cronoInt = setInterval(()=>{
+    const pasado = Math.floor((Date.now()-S.inicio)/1000);
+    const queda = total - pasado;
+    if(queda<=0){ clearInterval(S.cronoInt); tiempoAgotado(); return; }
+    const m=String(Math.floor(queda/60)).padStart(2,'0'), s=String(queda%60).padStart(2,'0');
+    $('#cronoTxt').textContent=`${m}:${s}`;
+    cr.classList.toggle('bajo', queda<=300);
+  },1000);
+}
+function tiempoAgotado(){
+  log('tiempo_agotado');
+  vista.innerHTML=`<div class="tarjeta center"><h1>Se acabó el tiempo</h1>
+    <p class="lead">Pasaron los 60 minutos. Hable con Recursos Humanos para reprogramar la capacitación.</p></div>`;
+  detener();
+}
+
+/* ============================================================
+   ANTI-TRAMPA — cambio de pestaña / salir de la app
+   ============================================================ */
+function iniciarAntiTrampa(){
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){
+      S.cambios++; log('salio_pantalla','#'+S.cambios);
+      if(S.modIdx<MODULOS.length || S.examen.length) toast(`Aviso: salió de la capacitación (${S.cambios}). Esto queda registrado.`);
+    }
+  });
+  window.addEventListener('blur',()=>log('perdio_foco'));
+}
+function toast(msg){
+  const t=document.createElement('div');
+  t.textContent=msg;
+  t.style.cssText=`position:fixed;left:16px;right:16px;bottom:70px;z-index:80;background:var(--alerta);
+    color:#fff;padding:14px;border-radius:12px;font-weight:600;font-size:15px;text-align:center;box-shadow:var(--sombra)`;
+  document.body.appendChild(t); setTimeout(()=>t.remove(),3500);
+}
+
+/* ============================================================
+   CÁMARA — fotos aleatorias de presencia
+   ============================================================ */
+async function iniciarCamara(){
+  try{
+    S.camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    $('#cam').srcObject = S.camStream;
+    $('#presencia').classList.add('on');
+    programarFoto();
+  }catch(e){
+    log('camara_negada'); $('#presTxt').textContent='Cámara no disponible';
+  }
+}
+function programarFoto(){
+  const delay = 30000 + Math.random()*90000; // entre 30s y 2min
+  S.fotoTimer = setTimeout(()=>{ tomarFoto(); programarFoto(); }, delay);
+}
+function tomarFoto(){
+  const v=$('#cam'); if(!v.videoWidth) return;
+  const pulso=$('#pulso'); pulso.classList.add('cap'); $('#presTxt').textContent='Foto tomada ✓';
+  const c=document.createElement('canvas'); c.width=240; c.height=180;
+  c.getContext('2d').drawImage(v,0,0,240,180);
+  const data=c.toDataURL('image/jpeg',0.6);
+  S.fotos.push({t:new Date().toISOString(),data}); log('foto_presencia','#'+S.fotos.length);
+  setTimeout(()=>{pulso.classList.remove('cap');$('#presTxt').textContent='Verificando presencia';},1600);
+}
+
+/* ============================================================
+   PANTALLA 2 — Lista de módulos (rail)
+   ============================================================ */
+function pantallaRail(){
+  const total=MODULOS.length;
+  setProgreso((S.modDone.length/(total+1))*100);
+  const items = MODULOS.map((m,i)=>{
+    const done=S.modDone.includes(i);
+    const actual=i===S.modIdx && !done;
+    const bloq=i>S.modIdx && !done;
+    const estado = done?'Completado ✓' : actual?'Continuar →' : bloq?'🔒 Bloqueado':'';
+    return `<button class="mod-item ${done?'done':''} ${actual?'actual':''} ${bloq?'bloq':''}"
+      ${bloq?'disabled':''} onclick="abrirModulo(${i})" style="text-align:left;font-family:inherit;cursor:${bloq?'default':'pointer'};border-width:1px">
+      <span class="mod-num">${done?'✓':i+1}</span>
+      <span><span class="mod-tit">${m.titulo}</span><br><span class="mod-sub">${m.sub}</span></span>
+      <span class="mod-estado">${estado}</span>
+    </button>`;
+  }).join('');
+  const todoListo = S.modDone.length===total;
+  vista.innerHTML=`
+    <div class="eyebrow">Su avance</div>
+    <h1>Módulos de capacitación</h1>
+    <p class="mut">Hola <b>${S.nombre.split(' ')[0]}</b>. Complete los módulos en orden. No se puede saltar.</p>
+    <div class="rail">${items}</div>
+    ${todoListo?`<button class="btn btn-primario" onclick="iniciarExamen()">Ir al examen final</button>`:''}
+  `;
+}
+
+/* ============================================================
+   PANTALLA 3 — Módulo (contenido + IA + micro-pregunta)
+   ============================================================ */
+window.abrirModulo = function(i){
+  if(i>S.modIdx && !S.modDone.includes(i)) return;
+  S.modIdx=i; S.modStart=Date.now();
+  const m=MODULOS[i];
+  log('abre_modulo',m.id);
+  const textoPlano = m.html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+  vista.scrollTo?.(0,0); window.scrollTo(0,0);
+  vista.innerHTML=`
+    <div class="preg-num">Módulo ${i+1} de ${MODULOS.length}</div>
+    <h1>${m.titulo}</h1>
+    ${m.pendiente?'':botonTTS(textoPlano)}
+    <div class="tarjeta contenido" id="cont">${m.html}</div>
+
+    ${m.pendiente?'':`
+    <div class="tarjeta">
+      <h3 style="margin-top:0">¿Dudas? Pregúntele a la IA</h3>
+      <p class="mut" style="margin-top:-4px">Responde solo sobre el Manual de SBM.</p>
+      <div class="chat" id="chat">
+        <div class="burbuja b-ia">Hola, soy el asistente de SBM. Puede preguntarme sobre lo que acaba de leer.</div>
+      </div>
+      <div class="chat-input">
+        <input id="msg" type="text" placeholder="Escriba su pregunta...">
+        <button class="btn btn-primario" onclick="preguntarIA()">Enviar</button>
+      </div>
+    </div>`}
+
+    <div id="zonaCierre"></div>
+  `;
+  // Gate por tiempo mínimo de lectura
+  const min = m.min;
+  const cierre=$('#zonaCierre');
+  cierre.innerHTML=`<button class="btn btn-primario" id="seguir" disabled>Lea con calma... (<span id="seg">${min}</span>s)</button>`;
+  const btn=$('#seguir'); let resta=min;
+  const t=setInterval(()=>{
+    resta--; 
+    if(resta>0){ $('#seg').textContent=resta; }
+    else{ clearInterval(t); btn.disabled=false;
+      btn.textContent = m.micro?'Responder pregunta':'Marcar como leído ✓'; }
+  },1000);
+  btn.onclick=()=>{ if(m.micro) mostrarMicro(i); else completarModulo(i); };
+}
+
+function mostrarMicro(i){
+  const m=MODULOS[i];
+  $('#zonaCierre').innerHTML=`
+    <div class="tarjeta">
+      <div class="preg-num">Pregunta rápida</div>
+      <h3 style="margin-top:4px">${m.micro.q}</h3>
+      <div id="ops">${m.micro.op.map((o,j)=>`<button class="opcion" onclick="respMicro(${i},${j})">${o}</button>`).join('')}</div>
+    </div>`;
+  window.scrollTo(0,document.body.scrollHeight);
+}
+window.respMicro=function(i,j){
+  const m=MODULOS[i]; const ops=document.querySelectorAll('#ops .opcion');
+  ops.forEach(o=>o.disabled=true);
+  const bien=j===m.micro.correcta;
+  ops[j].classList.add(bien?'bien':'mal');
+  if(!bien) ops[m.micro.correcta].classList.add('bien');
+  log('micro_'+m.id, bien?'ok':'fallo');
+  const z=document.createElement('div');
+  z.innerHTML = bien
+    ? `<div class="nota">¡Correcto! Puede continuar.</div><button class="btn btn-primario" onclick="completarModulo(${i})">Continuar →</button>`
+    : `<div class="nota warn">Repase la respuesta correcta arriba y continúe.</div><button class="btn btn-primario" onclick="completarModulo(${i})">Continuar →</button>`;
+  $('#ops').after(z);
+  window.scrollTo(0,document.body.scrollHeight);
+}
+window.completarModulo=function(i){
+  if(!S.modDone.includes(i)) S.modDone.push(i);
+  log('completa_modulo',MODULOS[i].id+' ('+Math.round((Date.now()-S.modStart)/1000)+'s)');
+  S.modIdx = Math.max(S.modIdx, i+1);
+  pantallaRail();
+}
+
+/* ============================================================
+   IA — chat por módulo (vía Worker; en demo, respuesta local)
+   ============================================================ */
+window.preguntarIA = async function(){
+  const inp=$('#msg'); const txt=inp.value.trim(); if(!txt) return;
+  inp.value=''; const chat=$('#chat');
+  chat.insertAdjacentHTML('beforeend',`<div class="burbuja b-user">${escapeHtml(txt)}</div>`);
+  chat.insertAdjacentHTML('beforeend',`<div class="burbuja b-ia" id="pensando">Pensando...</div>`);
+  chat.scrollTop=chat.scrollHeight; log('pregunta_ia',txt);
+  let resp;
+  if(!WORKER_OK){ resp = respuestaDemo(txt); await new Promise(r=>setTimeout(r,600)); }
+  else { resp = await llamarWorker(txt); }
+  $('#pensando').outerHTML=`<div class="burbuja b-ia">${escapeHtml(resp)}</div>`;
+  chat.scrollTop=chat.scrollHeight;
+}
+function respuestaDemo(t){
+  t=t.toLowerCase();
+  const reglas=[
+    [['celular','telefono','teléfono'],"El celular está prohibido en horas de trabajo, salvo que SBM lo autorice. Consulte con su supervisor."],
+    [['incapacidad','ccss','enfermo'],"Solo se reconocen las incapacidades de la CCSS, no de médico privado, y debe entregar el documento."],
+    [['uniforme'],"El uniforme es propiedad de SBM, no se puede modificar y debe devolverlo si deja de trabajar."],
+    [['vacacion','vacaciones'],"Tiene 14 días de vacaciones al año, después de cumplir un año laborando."],
+    [['quim','químic','cloro','gasolina'],"Use solo químicos autorizados, nunca los mezcle, y no use gasolina ni cloro para limpiar."],
+    [['lesion','lesión','golpe','accidente'],"Reporte toda lesión a su supervisor de inmediato, por leve que sea."],
+    [['queja','reclamo'],"Use la Política de Puertas Abiertas: primero su Lead, luego Supervisor, Coordinador, Manager, RH y Gerente General."],
+    [['droga','alcohol'],"Prohibido trabajar bajo efectos de alcohol o drogas. SBM hace pruebas al azar. Es falta de cero tolerancia."]
+  ];
+  for(const [k,r] of reglas){ if(k.some(w=>t.includes(w))) return r; }
+  return "Buena pregunta. En el modo demo respondo solo algunos temas. Conectado al Worker, respondo cualquier duda usando el Manual de SBM. Si no está en el manual, le diré que consulte a su supervisor.";
+}
+async function llamarWorker(pregunta){
+  try{
+    const r = await fetch(CONFIG.WORKER_URL,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        sistema:`Eres el asistente de inducción de SBM Costa Rica. Responde corto, claro y en español sencillo. Usa SOLO la información del Manual que sigue. Si la pregunta no está en el manual, di que consulte a su supervisor. No inventes políticas.\n\nMANUAL:\n${CONTEXTO_IA}`,
+        pregunta
+      })
+    });
+    const d = await r.json();
+    return d.respuesta || d.text || "No pude responder ahora. Consulte a su supervisor.";
+  }catch(e){ return "Sin conexión con el asistente. Consulte a su supervisor."; }
+}
+
+/* ============================================================
+   EXAMEN FINAL — aleatorio, 1 intento, sin volver atrás
+   ============================================================ */
+window.iniciarExamen = function(){
+  if(S.intentos>=CONFIG.INTENTOS_MAX){ return; }
+  S.intentos++;
+  S.examen = barajar([...BANCO]).slice(0,CONFIG.PREGUNTAS_EXAMEN)
+    .map(p=>{ const idx=p.op.map((_,k)=>k); const ord=barajar(idx);
+      return {q:p.q, op:ord.map(k=>p.op[k]), c:ord.indexOf(p.c)}; });
+  S.examResp=[]; log('inicia_examen','intento '+S.intentos);
+  preguntaExamen(0);
+}
+function preguntaExamen(n){
+  setProgreso(70 + (n/S.examen.length)*30);
+  const p=S.examen[n];
+  vista.scrollTo?.(0,0); window.scrollTo(0,0);
+  vista.innerHTML=`
+    <div class="preg-num">Examen · pregunta ${n+1} de ${S.examen.length}</div>
+    <div class="progreso-wrap" style="margin:10px 0 20px;border-radius:99px;overflow:hidden">
+      <div class="progreso" style="width:${((n)/S.examen.length)*100}%"></div></div>
+    <h1 style="font-size:23px">${p.q}</h1>
+    <div class="nota warn" style="font-size:14px">No se puede volver atrás. Elija bien.</div>
+    <div id="exops">${p.op.map((o,j)=>`<button class="opcion" onclick="respExamen(${n},${j})">${o}</button>`).join('')}</div>
+  `;
+}
+window.respExamen=function(n,j){
+  document.querySelectorAll('#exops .opcion').forEach(o=>o.disabled=true);
+  S.examResp[n]=j; log('resp_examen','p'+(n+1)+'='+j);
+  if(n+1<S.examen.length) setTimeout(()=>preguntaExamen(n+1),180);
+  else terminarExamen();
+}
+function terminarExamen(){
+  let bien=0;
+  S.examen.forEach((p,i)=>{ if(S.examResp[i]===p.c) bien++; });
+  const nota=Math.round((bien/S.examen.length)*100);
+  const aprob = nota>=CONFIG.MIN_APROBADO;
+  log('fin_examen',`nota=${nota} ${aprob?'APROBADO':'REPROBADO'}`);
+  detenerFotos();
+  guardarTodo(nota,aprob);
+  pantallaResultado(nota,aprob,bien);
+}
+
+/* ============================================================
+   RESULTADO + certificado + notificación
+   ============================================================ */
+function pantallaResultado(nota,aprob,bien){
+  setProgreso(100); $('#crono').classList.remove('activo');
+  vista.innerHTML=`
+    <div class="center">
+      <div class="badge ${aprob?'ap':'rep'}">${aprob?'APROBADO':'NO APROBADO'}</div>
+      <div class="nota-grande ${aprob?'ap':'rep'}">${nota}%</div>
+      <p class="lead">${bien} de ${S.examen.length} correctas · mínimo ${CONFIG.MIN_APROBADO}%</p>
+    </div>
+    <div class="tarjeta">
+      <h3 style="margin-top:0">Resumen registrado para RH</h3>
+      <p style="margin:0"><b>${S.nombre}</b> · cédula ${S.cedula}</p>
+      <p class="mut" style="margin:6px 0 0">
+        Tiempo usado: ${Math.round((Date.now()-S.inicio)/60000)} min ·
+        Salidas de pantalla: ${S.cambios} ·
+        Fotos de presencia: ${S.fotos.length} ·
+        Eventos: ${S.eventos.length}
+      </p>
+    </div>
+    ${aprob?`
+      <button class="btn btn-primario" onclick="descargarCertificado(${nota})">Descargar certificado</button>
+      <p class="mut center" style="margin-top:12px">Recursos Humanos recibió su resultado.</p>
+    `:`
+      <div class="nota warn">No alcanzó el mínimo. Recursos Humanos se comunicará con usted${CONFIG.INTENTOS_MAX>S.intentos?'. Puede repetir el examen.':' para los siguientes pasos.'}</div>
+      ${CONFIG.INTENTOS_MAX>S.intentos?`<button class="btn btn-fantasma" onclick="iniciarExamen()">Repetir examen</button>`:''}
+    `}
+  `;
+  if(!aprob && CONFIG.INTENTOS_MAX<=S.intentos) detener();
+  if(aprob) detener();
+}
+
+window.descargarCertificado=function(nota){
+  const fecha=new Date().toLocaleDateString('es-CR',{day:'2-digit',month:'long',year:'numeric'});
+  const w=window.open('','_blank');
+  w.document.write(`<html><head><title>Certificado SBM</title><meta charset="utf-8">
+    <style>body{font-family:Georgia,serif;text-align:center;padding:6%;color:#2A2A2E}
+    .marco{border:3px solid #E0531F;border-radius:18px;padding:8% 6%}
+    h1{color:#E0531F;letter-spacing:2px;margin:0 0 6px}
+    .nom{font-size:32px;margin:24px 0;border-bottom:2px solid #E0531F;display:inline-block;padding-bottom:6px}
+    .mut{color:#6B6B72}</style></head><body>
+    <div class="marco">
+      <div class="mut" style="letter-spacing:3px;font-weight:bold">SBM · INDUCCIÓN DE PERSONAL</div>
+      <h1>CERTIFICADO</h1>
+      <p>Se certifica que</p>
+      <div class="nom">${S.nombre}</div>
+      <p>cédula ${S.cedula}, completó la capacitación de inducción del<br><b>Manual del Funcionario de SBM</b></p>
+      <p>con una calificación de <b>${nota}%</b>.</p>
+      <p class="mut">${fecha}</p>
+    </div>
+    <p style="margin-top:30px"><button onclick="window.print()" style="padding:12px 24px;font-size:16px;background:#E0531F;color:#fff;border:none;border-radius:10px;cursor:pointer">Imprimir / Guardar PDF</button></p>
+    </body></html>`);
+  w.document.close(); log('descarga_certificado');
+}
+
+/* ============================================================
+   GUARDADO + NOTIFICACIÓN (Supabase + Worker)  — en demo solo log
+   ============================================================ */
+async function guardarTodo(nota,aprob){
+  let fotos_urls=[];
+  if(SUPA_OK && S.fotos.length) fotos_urls = await subirFotos();
+  const payload={
+    nombre:S.nombre, cedula:S.cedula, nota, aprobado:aprob,
+    minutos:Math.round((Date.now()-S.inicio)/60000),
+    salidas_pantalla:S.cambios, intentos:S.intentos,
+    eventos:S.eventos, fotos:fotos_urls,
+    fecha:new Date().toISOString()
+  };
+  if(!SUPA_OK){ console.log('[DEMO] Se guardaría en Supabase:',payload); return; }
+  // Guardar registro en Supabase
+  try{
+    await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/inducciones`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':CONFIG.SUPABASE_KEY,
+        'Authorization':'Bearer '+CONFIG.SUPABASE_KEY,'Prefer':'return=minimal'},
+      body:JSON.stringify(payload)
+    });
+  }catch(e){ console.error('guardar',e); }
+  // Notificar a RH vía Worker (solo si está configurado)
+  if(WORKER_OK){
+    try{
+      await fetch(CONFIG.WORKER_URL+'/notificar',{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({para:CONFIG.RH_EMAIL, asunto:`Inducción ${aprob?'APROBADA':'reprobada'} — ${S.nombre}`, resumen:payload})
+      });
+    }catch(e){ console.error('notificar',e); }
+  }
+}
+async function subirFotos(){
+  const urls=[];
+  for(let i=0;i<S.fotos.length;i++){
+    try{
+      const blob = await (await fetch(S.fotos[i].data)).blob();
+      const path = `${S.cedula.replace(/[^0-9]/g,'')}/${Date.now()}_${i}.jpg`;
+      const r = await fetch(`${CONFIG.SUPABASE_URL}/storage/v1/object/presencia/${path}`,{
+        method:'POST',
+        headers:{'apikey':CONFIG.SUPABASE_KEY,'Authorization':'Bearer '+CONFIG.SUPABASE_KEY,'Content-Type':'image/jpeg'},
+        body:blob
+      });
+      if(r.ok) urls.push(path);
+    }catch(e){ console.error('foto',e); }
+  }
+  return urls;
+}
+
+/* ============================================================
+   LIMPIEZA
+   ============================================================ */
+function detenerFotos(){ if(S.fotoTimer) clearTimeout(S.fotoTimer); }
+function detener(){
+  if(S.cronoInt) clearInterval(S.cronoInt);
+  detenerFotos();
+  if(S.camStream) S.camStream.getTracks().forEach(t=>t.stop());
+  $('#presencia').classList.remove('on');
+}
+
+/* ============================================================
+   UTILS
+   ============================================================ */
+function barajar(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function escapeHtml(s){ return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* Arranque */
+pantallaRegistro();
+</script>
+</body>
+</html>
